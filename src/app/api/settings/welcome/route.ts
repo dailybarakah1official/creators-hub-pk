@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
-import { WELCOME_CHANNEL_URL, WELCOME_VIDEO_URL } from "@/lib/welcomeTask";
+
+const DEFAULT_SETTINGS = {
+  welcome_channel_url: "https://www.youtube.com/@CreatorsHubPK",
+  welcome_video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  welcome_bonus_coins: 100,
+};
 
 export async function GET() {
-  const fallback = {
-    welcome_channel_url: WELCOME_CHANNEL_URL,
-    welcome_video_url: WELCOME_VIDEO_URL,
-    welcome_bonus_coins: 100,
-  };
-
   if (!isAdminConfigured()) {
-    return NextResponse.json(fallback);
+    return NextResponse.json(DEFAULT_SETTINGS);
   }
 
   try {
@@ -21,8 +20,8 @@ export async function GET() {
       .eq("id", 1)
       .maybeSingle();
 
-    return NextResponse.json(data || fallback);
+    return NextResponse.json(data || DEFAULT_SETTINGS);
   } catch {
-    return NextResponse.json(fallback);
+    return NextResponse.json(DEFAULT_SETTINGS);
   }
 }

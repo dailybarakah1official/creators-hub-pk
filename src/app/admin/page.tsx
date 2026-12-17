@@ -13,9 +13,10 @@ import {
   Coins,
   CheckCircle2,
   AlertCircle,
+  ExternalLink,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import type { Profile } from "@/lib/types";
+import type { Campaign, Profile } from "@/lib/types";
 
 export default function AdminPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -24,6 +25,8 @@ export default function AdminPage() {
 
   const [totalUsers, setTotalUsers] = useState(0);
   const [activeCampaigns, setActiveCampaigns] = useState(0);
+  const [totalCoinsClaimed, setTotalCoinsClaimed] = useState(0);
+  const [activeCampaignsList, setActiveCampaignsList] = useState<Campaign[]>([]);
 
   const [welcomeChannelUrl, setWelcomeChannelUrl] = useState("");
   const [welcomeVideoUrl, setWelcomeVideoUrl] = useState("");
@@ -49,6 +52,8 @@ export default function AdminPage() {
         }
         setTotalUsers(data.stats?.totalUsers ?? 0);
         setActiveCampaigns(data.stats?.activeCampaigns ?? 0);
+        setTotalCoinsClaimed(data.stats?.totalCoinsClaimed ?? 0);
+        setActiveCampaignsList(data.activeCampaignsList || []);
         setWelcomeChannelUrl(data.settings?.welcome_channel_url || "");
         setWelcomeVideoUrl(data.settings?.welcome_video_url || "");
         setWelcomeBonusCoins(data.settings?.welcome_bonus_coins ?? 100);
@@ -132,20 +137,29 @@ export default function AdminPage() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-lg">
                 <div className="flex items-center gap-2 text-xs text-slate-400">
                   <Users className="h-4 w-4 text-emerald-400" />
-                  <span>Total Registered Users</span>
+                  <span>Total Users</span>
                 </div>
                 <p className="mt-2 text-3xl font-extrabold text-white">{totalUsers}</p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-lg">
                 <div className="flex items-center gap-2 text-xs text-slate-400">
-                  <Activity className="h-4 w-4 text-amber-400" />
-                  <span>Active Campaigns</span>
+                  <Coins className="h-4 w-4 text-amber-400" />
+                  <span>Total Coins Claimed</span>
                 </div>
                 <p className="mt-2 text-3xl font-extrabold text-amber-300">
+                  {totalCoinsClaimed}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-lg">
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <Activity className="h-4 w-4 text-teal-400" />
+                  <span>Active Campaigns</span>
+                </div>
+                <p className="mt-2 text-3xl font-extrabold text-teal-300">
                   {activeCampaigns}
                 </p>
               </div>
@@ -234,9 +248,54 @@ export default function AdminPage() {
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 py-3 text-sm font-semibold text-white hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 transition shadow-lg shadow-emerald-900/30"
               >
                 <Save className="h-4 w-4" />
-                <span>{saving ? "Saving Settings..." : "Save / Update Settings"}</span>
+                <span>{saving ? "Saving Settings..." : "Save Settings"}</span>
               </button>
             </form>
+
+            {/* Active Campaigns List */}
+            <div className="rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-5 space-y-3 shadow-2xl">
+              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <Activity className="h-4 w-4 text-emerald-400" />
+                <span>Active Campaigns ({activeCampaignsList.length})</span>
+              </h2>
+              {activeCampaignsList.length === 0 ? (
+                <p className="text-xs text-slate-400">No active campaigns right now.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {activeCampaignsList.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-950/70 p-3.5"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">
+                            {c.type}
+                          </span>
+                          <p className="truncate text-xs font-semibold text-white">
+                            {c.title}
+                          </p>
+                        </div>
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {c.completed_actions} / {c.target_actions} completed •{" "}
+                          <span className="text-amber-300 font-semibold">
+                            {c.coins_per_action} coins
+                          </span>
+                        </p>
+                      </div>
+                      <a
+                        href={c.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 rounded-lg border border-white/10 bg-white/5 p-2 text-slate-300 hover:text-white transition"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>

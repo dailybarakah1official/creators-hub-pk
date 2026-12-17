@@ -20,15 +20,27 @@ export async function GET() {
     }
 
     const admin = createAdminClient();
-    const [{ data: settings }, { count: totalUsers }, { count: activeCampaigns }] =
-      await Promise.all([
-        admin.from("app_settings").select("*").eq("id", 1).maybeSingle(),
-        admin.from("profiles").select("id", { count: "exact", head: true }),
-        admin
-          .from("campaigns")
-          .select("id", { count: "exact", head: true })
-          .eq("is_active", true),
-      ]);
+    const [
+      { data: settings },
+      { count: totalUsers },
+      { data: activeCampaignsList },
+      { data: positiveTx },
+    ] = await Promise.all([
+      admin.from("app_settings").select("*").eq("id", 1).maybeSingle(),
+      admin.from("profiles").select("id", { count: "exact", head: true }),
+      admin
+        .from("campaigns")
+        .select("id, title, type, url, coins_per_action, completed_actions, target_actions, created_at")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(20),
+      admin.from("coin_transactions").select("amount").gt("amount", 0),
+    ]);
+
+    const totalCoinsClaimed = (positiveTx || []).reduce(
+      (sum, row) => sum + (row.amount || 0),
+      0
+    );
 
     return NextResponse.json({
       settings: settings || {
@@ -39,8 +51,10 @@ export async function GET() {
       },
       stats: {
         totalUsers: totalUsers || 0,
-        activeCampaigns: activeCampaigns || 0,
+        activeCampaigns: (activeCampaignsList || []).length,
+        totalCoinsClaimed,
       },
+      activeCampaignsList: activeCampaignsList || [],
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to load admin data";
