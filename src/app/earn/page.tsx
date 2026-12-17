@@ -28,8 +28,7 @@ export default function EarnCoinsPage() {
 
   const [activeVideo, setActiveVideo] = useState<Campaign | null>(null);
   const [autoWatch, setAutoWatch] = useState(false);
-  const [nextVideoCountdown, setNextVideoCountdown] = useState(0);
-  const [queuedNextVideo, setQueuedNextVideo] = useState<Campaign | null>(null);
+  const [autoSlots, setAutoSlots] = useState<Campaign[]>([]);
   const [minViewCoins, setMinViewCoins] = useState(2);
   const [viewCoinsPer20s, setViewCoinsPer20s] = useState(10);
   const [subscribeCoins, setSubscribeCoins] = useState(200);
@@ -102,40 +101,50 @@ export default function EarnCoinsPage() {
     };
   }, [autoWatch]);
 
-  useEffect(() => {
-    if (!autoWatch || nextVideoCountdown <= 0) return;
-
-    const timer = setTimeout(() => {
-      if (nextVideoCountdown === 1) {
-        setNextVideoCountdown(0);
-        if (queuedNextVideo) {
-          setActiveVideo(queuedNextVideo);
-          setQueuedNextVideo(null);
-        }
-      } else {
-        setNextVideoCountdown((c) => c - 1);
-      }
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [autoWatch, nextVideoCountdown, queuedNextVideo]);
-
   function handleStartAutoWatch() {
     if (!profile || eligibleVideos.length === 0) return;
     setBanner(null);
     setTab("watch");
+    setActiveVideo(null);
     setAutoWatch(true);
-    setNextVideoCountdown(0);
-    setQueuedNextVideo(null);
-    if (!activeVideo) {
-      setActiveVideo(eligibleVideos[0]);
-    }
+    setAutoSlots(eligibleVideos.slice(0, 3));
   }
 
   function handleStopAutoWatch() {
     setAutoWatch(false);
-    setNextVideoCountdown(0);
-    setQueuedNextVideo(null);
+    setAutoSlots([]);
+  }
+
+  function handleAutoSlotClaimed(claimedId: string, newCoins: number, message: string) {
+    const nextBlocked = [...ipBlockedIds, claimedId];
+    setBanner({ type: "ok", text: message });
+    setIpBlockedIds(nextBlocked);
+    if (profile) {
+      setProfile({ ...profile, coins: newCoins });
+    }
+
+    // Remove finished slot immediately, then refill up to 3 concurrent sessions after 3s
+    setAutoSlots((prev) => prev.filter((v) => v.id !== claimedId));
+
+    setTimeout(() => {
+      setAutoSlots((currentSlots) => {
+        const runningIds = new Set(currentSlots.map((s) => s.id));
+        const nextVideo = videoCampaigns.find(
+          (v) => v.id !== claimedId && !nextBlocked.includes(v.id) && !runningIds.has(v.id)
+        );
+        if (nextVideo && currentSlots.length < 3) {
+          return [...currentSlots, nextVideo];
+        }
+        if (currentSlots.length === 0 && !nextVideo) {
+          setAutoWatch(false);
+          setBanner({
+            type: "ok",
+            text: `${message} All available videos in the queue have been watched!`,
+          });
+        }
+        return currentSlots;
+      });
+    }, 3000);
   }
 
   function handleOpenChannel(campaign: Campaign) {
@@ -262,7 +271,7 @@ export default function EarnCoinsPage() {
                 <div className="flex items-center gap-2.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
                   <span className="text-xs font-semibold text-emerald-300">
-                    Auto-Watch Active: Earning Coins Automatically...
+                    Auto-Watch Active: {autoSlots.length} Session{autoSlots.length === 1 ? "" : "s"} Running Simultaneously...
                   </span>
                 </div>
                 <button
@@ -277,8 +286,8 @@ export default function EarnCoinsPage() {
             ) : (
               <>
                 <div className="text-xs text-slate-300">
-                  <span className="font-semibold text-white">Hands-Free Mode:</span>{" "}
-                  Queue {eligibleVideos.length} video{eligibleVideos.length === 1 ? "" : "s"} automatically
+                  <span className="font-semibold text-white">Hands-Free Multi-Watch:</span>{" "}
+                  Run up to 3 videos at once ({eligibleVideos.length} available)
                 </div>
                 <button
                   type="button"
@@ -287,62 +296,55 @@ export default function EarnCoinsPage() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:from-emerald-500 hover:to-teal-500 disabled:opacity-40 transition shadow-sm"
                 >
                   <Zap className="h-3.5 w-3.5" />
-                  <span>Start Auto-Watch</span>
+                  <span>Start Auto-Watch (3x)</span>
                 </button>
               </>
             )}
           </div>
         )}
 
-        {/* 3-Second Next Video Countdown */}
-        {autoWatch && nextVideoCountdown > 0 && queuedNextVideo && (
-          <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-center space-y-1">
-            <p className="text-xs font-semibold text-emerald-300">
-              Loading next video in {nextVideoCountdown}s...
-            </p>
-            <p className="text-[11px] text-slate-300 truncate">
-              Up next: {queuedNextVideo.title} (+{queuedNextVideo.coins_per_action} coins)
-            </p>
+        {/* Multi-Slot Auto-Watch Players (up to 3 concurrent sessions) */}
+        {autoWatch && autoSlots.length > 0 && tab === "watch" && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {autoSlots.map((slot) => (
+              <YouTubeWatchPlayer
+                key={slot.id}
+                campaign={slot}
+                autoWatch={true}
+                compact={true}
+                minViewCoins={minViewCoins}
+                viewCoinsPer20s={viewCoinsPer20s}
+                onClose={() => {
+                  setAutoSlots((prev) => {
+                    const remaining = prev.filter((v) => v.id !== slot.id);
+                    if (remaining.length === 0) setAutoWatch(false);
+                    return remaining;
+                  });
+                }}
+                onClaimSuccess={(newCoins, message) =>
+                  handleAutoSlotClaimed(slot.id, newCoins, message)
+                }
+              />
+            ))}
           </div>
         )}
 
-        {/* Active YouTube IFrame Player */}
-        {activeVideo && tab === "watch" && (
+        {/* Single Manual YouTube IFrame Player */}
+        {!autoWatch && activeVideo && tab === "watch" && (
           <YouTubeWatchPlayer
             key={activeVideo.id}
             campaign={activeVideo}
-            autoWatch={autoWatch}
+            autoWatch={false}
             minViewCoins={minViewCoins}
             viewCoinsPer20s={viewCoinsPer20s}
-            onClose={() => {
-              setActiveVideo(null);
-              handleStopAutoWatch();
-            }}
+            onClose={() => setActiveVideo(null)}
             onClaimSuccess={(newCoins, message) => {
-              const claimedId = activeVideo.id;
-              const nextBlocked = [...ipBlockedIds, claimedId];
               setBanner({ type: "ok", text: message });
-              setIpBlockedIds(nextBlocked);
+              setIpBlockedIds((prev) => [...prev, activeVideo.id]);
               if (profile) {
                 setProfile({ ...profile, coins: newCoins });
               }
               setActiveVideo(null);
-
-              if (autoWatch) {
-                const nextVideo = videoCampaigns.find(
-                  (v) => v.id !== claimedId && !nextBlocked.includes(v.id)
-                );
-                if (nextVideo) {
-                  setQueuedNextVideo(nextVideo);
-                  setNextVideoCountdown(3);
-                } else {
-                  setAutoWatch(false);
-                  setBanner({
-                    type: "ok",
-                    text: `${message} All available videos in the queue have been watched!`,
-                  });
-                }
-              }
             }}
           />
         )}

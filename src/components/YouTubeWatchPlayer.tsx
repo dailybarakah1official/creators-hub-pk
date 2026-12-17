@@ -40,6 +40,7 @@ declare global {
 interface YouTubeWatchPlayerProps {
   campaign: Campaign;
   autoWatch?: boolean;
+  compact?: boolean;
   minViewCoins?: number;
   viewCoinsPer20s?: number;
   onClaimSuccess: (newCoins: number, message: string) => void;
@@ -49,6 +50,7 @@ interface YouTubeWatchPlayerProps {
 export function YouTubeWatchPlayer({
   campaign,
   autoWatch = false,
+  compact = false,
   minViewCoins = 2,
   viewCoinsPer20s = 10,
   onClaimSuccess,
@@ -193,19 +195,25 @@ export function YouTubeWatchPlayer({
   }
 
   return (
-    <div className="rounded-2xl border border-emerald-500/40 bg-slate-900 p-4 space-y-4 shadow-xl">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            70% Watch-Time Verification Active
+    <div
+      className={`rounded-2xl border border-emerald-500/40 bg-slate-900/90 backdrop-blur-xl shadow-xl ${
+        compact ? "p-3 space-y-2.5" : "p-4 space-y-4"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            70% Watch Verified
           </span>
-          <h3 className="mt-0.5 text-sm font-bold text-white">{campaign.title}</h3>
+          <h3 className="mt-0.5 truncate text-xs sm:text-sm font-bold text-white">
+            {campaign.title}
+          </h3>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800"
+          className="shrink-0 rounded-lg border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
         >
           Close
         </button>
