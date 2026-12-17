@@ -12,6 +12,7 @@ create table if not exists public.profiles (
   channel_name text not null default '',
   coins integer not null default 0 check (coins >= 0),
   welcome_task_completed boolean not null default false,
+  last_seen_at timestamptz not null default now(),
   referral_code text unique not null,
   referred_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now()
@@ -78,6 +79,11 @@ create table if not exists public.app_settings (
   welcome_channel_url text not null default 'https://www.youtube.com/@CreatorsHubPK',
   welcome_video_url text not null default 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
   welcome_bonus_coins integer not null default 100 check (welcome_bonus_coins >= 0 and welcome_bonus_coins <= 10000),
+  min_view_coins integer not null default 2 check (min_view_coins >= 1),
+  view_coins_per_20s integer not null default 10 check (view_coins_per_20s >= 1),
+  like_coins integer not null default 100 check (like_coins >= 1),
+  subscribe_coins integer not null default 200 check (subscribe_coins >= 1),
+  comment_coins integer not null default 100 check (comment_coins >= 1),
   updated_at timestamptz not null default now()
 );
 

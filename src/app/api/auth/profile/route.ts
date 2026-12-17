@@ -18,6 +18,12 @@ export async function GET() {
     }
 
     const admin = createAdminClient();
+    // Touch last_seen_at so Admin Panel can track active/logged-in users
+    await admin
+      .from("profiles")
+      .update({ last_seen_at: new Date().toISOString() })
+      .eq("id", user.id);
+
     const [
       { data: profile },
       { data: transactions },

@@ -30,6 +30,9 @@ export default function EarnCoinsPage() {
   const [autoWatch, setAutoWatch] = useState(false);
   const [nextVideoCountdown, setNextVideoCountdown] = useState(0);
   const [queuedNextVideo, setQueuedNextVideo] = useState<Campaign | null>(null);
+  const [minViewCoins, setMinViewCoins] = useState(2);
+  const [viewCoinsPer20s, setViewCoinsPer20s] = useState(10);
+  const [subscribeCoins, setSubscribeCoins] = useState(200);
   const [openedChannelAt, setOpenedChannelAt] = useState<Record<string, number>>({});
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(
@@ -39,16 +42,27 @@ export default function EarnCoinsPage() {
   async function loadAll() {
     setLoading(true);
     try {
-      const [profRes, campRes] = await Promise.all([
+      const [profRes, campRes, settingsRes] = await Promise.all([
         fetch("/api/auth/profile", { cache: "no-store" }),
         fetch("/api/campaigns", { cache: "no-store" }),
+        fetch("/api/settings/welcome", { cache: "no-store" }),
       ]);
       const profData = await profRes.json();
       const campData = await campRes.json();
+      const settingsData = await settingsRes.json();
       setProfile(profData.profile || null);
       setCampaigns(campData.campaigns || []);
       setIpBlockedIds(campData.ipBlockedIds || []);
       setSubscribedIds(campData.subscribedIds || []);
+      if (typeof settingsData.min_view_coins === "number") {
+        setMinViewCoins(settingsData.min_view_coins);
+      }
+      if (typeof settingsData.view_coins_per_20s === "number") {
+        setViewCoinsPer20s(settingsData.view_coins_per_20s);
+      }
+      if (typeof settingsData.subscribe_coins === "number") {
+        setSubscribeCoins(settingsData.subscribe_coins);
+      }
     } finally {
       setLoading(false);
     }
@@ -60,7 +74,10 @@ export default function EarnCoinsPage() {
 
   const videoCampaigns = campaigns.filter((c) => c.type === "video");
   const eligibleVideos = videoCampaigns.filter((c) => !ipBlockedIds.includes(c.id));
-  const channelCampaigns = campaigns.filter((c) => c.type === "channel");
+  // Hide already-subscribed channels for this Email ID (blank/removed once claimed)
+  const channelCampaigns = campaigns.filter(
+    (c) => c.type === "channel" && !subscribedIds.includes(c.id)
+  );
 
   useEffect(() => {
     if (!autoWatch) return;
@@ -295,6 +312,8 @@ export default function EarnCoinsPage() {
             key={activeVideo.id}
             campaign={activeVideo}
             autoWatch={autoWatch}
+            minViewCoins={minViewCoins}
+            viewCoinsPer20s={viewCoinsPer20s}
             onClose={() => {
               setActiveVideo(null);
               handleStopAutoWatch();
@@ -424,7 +443,7 @@ export default function EarnCoinsPage() {
                         </p>
                       </div>
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300">
-                        <Coins className="h-3.5 w-3.5" />+{c.coins_per_action}
+                        <Coins className="h-3.5 w-3.5" />+{subscribeCoins}
                       </span>
                     </div>
 

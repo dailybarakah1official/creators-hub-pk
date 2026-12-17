@@ -14,6 +14,10 @@ import {
   CheckCircle2,
   AlertCircle,
   ExternalLink,
+  Clock,
+  ThumbsUp,
+  UserPlus,
+  MessageSquare,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import type { Campaign, Profile } from "@/lib/types";
@@ -24,6 +28,8 @@ export default function AdminPage() {
   const [forbidden, setForbidden] = useState(false);
 
   const [totalUsers, setTotalUsers] = useState(0);
+  const [activeNowCount, setActiveNowCount] = useState(0);
+  const [activeTodayCount, setActiveTodayCount] = useState(0);
   const [activeCampaigns, setActiveCampaigns] = useState(0);
   const [totalCoinsClaimed, setTotalCoinsClaimed] = useState(0);
   const [activeCampaignsList, setActiveCampaignsList] = useState<Campaign[]>([]);
@@ -31,6 +37,11 @@ export default function AdminPage() {
   const [welcomeChannelUrl, setWelcomeChannelUrl] = useState("");
   const [welcomeVideoUrl, setWelcomeVideoUrl] = useState("");
   const [welcomeBonusCoins, setWelcomeBonusCoins] = useState(100);
+  const [minViewCoins, setMinViewCoins] = useState(2);
+  const [viewCoinsPer20s, setViewCoinsPer20s] = useState(10);
+  const [likeCoins, setLikeCoins] = useState(100);
+  const [subscribeCoins, setSubscribeCoins] = useState(200);
+  const [commentCoins, setCommentCoins] = useState(100);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,12 +62,21 @@ export default function AdminPage() {
           return;
         }
         setTotalUsers(data.stats?.totalUsers ?? 0);
+        setActiveNowCount(data.stats?.activeNowCount ?? 0);
+        setActiveTodayCount(data.stats?.activeTodayCount ?? 0);
         setActiveCampaigns(data.stats?.activeCampaigns ?? 0);
         setTotalCoinsClaimed(data.stats?.totalCoinsClaimed ?? 0);
         setActiveCampaignsList(data.activeCampaignsList || []);
-        setWelcomeChannelUrl(data.settings?.welcome_channel_url || "");
-        setWelcomeVideoUrl(data.settings?.welcome_video_url || "");
-        setWelcomeBonusCoins(data.settings?.welcome_bonus_coins ?? 100);
+
+        const s = data.settings || {};
+        setWelcomeChannelUrl(s.welcome_channel_url || "");
+        setWelcomeVideoUrl(s.welcome_video_url || "");
+        setWelcomeBonusCoins(s.welcome_bonus_coins ?? 100);
+        setMinViewCoins(s.min_view_coins ?? 2);
+        setViewCoinsPer20s(s.view_coins_per_20s ?? 10);
+        setLikeCoins(s.like_coins ?? 100);
+        setSubscribeCoins(s.subscribe_coins ?? 200);
+        setCommentCoins(s.comment_coins ?? 100);
       } catch {
         setError("Network error while loading admin panel.");
       } finally {
@@ -80,6 +100,11 @@ export default function AdminPage() {
           welcomeChannelUrl,
           welcomeVideoUrl,
           welcomeBonusCoins,
+          minViewCoins,
+          viewCoinsPer20s,
+          likeCoins,
+          subscribeCoins,
+          commentCoins,
         }),
       });
       const data = await res.json();
@@ -131,35 +156,57 @@ export default function AdminPage() {
                 Creators Hub PK Control Center
               </h1>
               <p className="mt-1 text-xs text-slate-300">
-                Manage the mandatory Welcome Task links, bonus coins, and monitor live
-                community metrics.
+                Monitor active/logged-in users, update Welcome Task links, and configure
+                minimum coin rates for Views, Likes, Subscribers &amp; Comments.
               </p>
             </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* Live User & Platform Stats */}
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-lg">
                 <div className="flex items-center gap-2 text-xs text-slate-400">
                   <Users className="h-4 w-4 text-emerald-400" />
                   <span>Total Users</span>
                 </div>
-                <p className="mt-2 text-3xl font-extrabold text-white">{totalUsers}</p>
+                <p className="mt-2 text-2xl font-extrabold text-white">{totalUsers}</p>
               </div>
+
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/30 backdrop-blur-xl p-4 shadow-lg">
+                <div className="flex items-center gap-2 text-xs text-emerald-300">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Active Now (15m)</span>
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-emerald-300">
+                  {activeNowCount}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-lg">
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <Clock className="h-4 w-4 text-teal-400" />
+                  <span>Logged In (24h)</span>
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-teal-300">
+                  {activeTodayCount}
+                </p>
+              </div>
+
               <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-lg">
                 <div className="flex items-center gap-2 text-xs text-slate-400">
                   <Coins className="h-4 w-4 text-amber-400" />
-                  <span>Total Coins Claimed</span>
+                  <span>Coins Claimed</span>
                 </div>
-                <p className="mt-2 text-3xl font-extrabold text-amber-300">
+                <p className="mt-2 text-2xl font-extrabold text-amber-300">
                   {totalCoinsClaimed}
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-lg">
+
+              <div className="col-span-2 lg:col-span-1 rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-lg">
                 <div className="flex items-center gap-2 text-xs text-slate-400">
-                  <Activity className="h-4 w-4 text-teal-400" />
+                  <Activity className="h-4 w-4 text-emerald-400" />
                   <span>Active Campaigns</span>
                 </div>
-                <p className="mt-2 text-3xl font-extrabold text-teal-300">
+                <p className="mt-2 text-2xl font-extrabold text-white">
                   {activeCampaigns}
                 </p>
               </div>
@@ -179,66 +226,181 @@ export default function AdminPage() {
               </div>
             )}
 
-            {/* Welcome Task Settings Form */}
+            {/* Settings Form */}
             <form
               onSubmit={handleSave}
-              className="rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-5 space-y-4 shadow-2xl"
+              className="rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-6 space-y-6 shadow-2xl"
             >
-              <h2 className="text-sm font-bold text-white">
-                Welcome Task Configuration
-              </h2>
+              <div className="space-y-4">
+                <h2 className="text-sm font-bold text-white">
+                  1. Welcome Task Configuration
+                </h2>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Welcome Channel URL (Subscribe Step)
-                </label>
-                <div className="relative">
-                  <Tv className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
-                  <input
-                    type="url"
-                    required
-                    placeholder="https://www.youtube.com/@YourChannel"
-                    value={welcomeChannelUrl}
-                    onChange={(e) => setWelcomeChannelUrl(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                      Welcome Channel URL
+                    </label>
+                    <div className="relative">
+                      <Tv className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
+                      <input
+                        type="url"
+                        required
+                        value={welcomeChannelUrl}
+                        onChange={(e) => setWelcomeChannelUrl(e.target.value)}
+                        className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                      Welcome Video URL
+                    </label>
+                    <div className="relative">
+                      <Video className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
+                      <input
+                        type="url"
+                        required
+                        value={welcomeVideoUrl}
+                        onChange={(e) => setWelcomeVideoUrl(e.target.value)}
+                        className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="max-w-xs">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                    Welcome Bonus Coins (Default: 100)
+                  </label>
+                  <div className="relative">
+                    <Coins className="absolute left-3 top-3 h-4 w-4 text-amber-400" />
+                    <input
+                      type="number"
+                      min={0}
+                      max={10000}
+                      required
+                      value={welcomeBonusCoins}
+                      onChange={(e) =>
+                        setWelcomeBonusCoins(Math.max(0, Number(e.target.value)))
+                      }
+                      className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Welcome Video URL (Like, Comment &amp; Share Steps)
-                </label>
-                <div className="relative">
-                  <Video className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
-                  <input
-                    type="url"
-                    required
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    value={welcomeVideoUrl}
-                    onChange={(e) => setWelcomeVideoUrl(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
-                  />
+              <div className="border-t border-white/10 pt-5 space-y-4">
+                <div>
+                  <h2 className="text-sm font-bold text-white">
+                    2. Task Coin Rates (Editable Anytime)
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Set minimum coins per task and time-based view coin calculation.
+                  </p>
                 </div>
-              </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Welcome Bonus Coins (Default: 100)
-                </label>
-                <div className="relative">
-                  <Coins className="absolute left-3 top-3 h-4 w-4 text-amber-400" />
-                  <input
-                    type="number"
-                    min={0}
-                    max={10000}
-                    required
-                    value={welcomeBonusCoins}
-                    onChange={(e) =>
-                      setWelcomeBonusCoins(Math.max(0, Number(e.target.value)))
-                    }
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                      Min View Coins (Default: 2)
+                    </label>
+                    <div className="relative">
+                      <Video className="absolute left-3 top-3 h-4 w-4 text-emerald-400" />
+                      <input
+                        type="number"
+                        min={1}
+                        max={1000}
+                        required
+                        value={minViewCoins}
+                        onChange={(e) =>
+                          setMinViewCoins(Math.max(1, Number(e.target.value)))
+                        }
+                        className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                      Coins per 20 Sec View (Default: 10)
+                    </label>
+                    <div className="relative">
+                      <Clock className="absolute left-3 top-3 h-4 w-4 text-emerald-400" />
+                      <input
+                        type="number"
+                        min={1}
+                        max={1000}
+                        required
+                        value={viewCoinsPer20s}
+                        onChange={(e) =>
+                          setViewCoinsPer20s(Math.max(1, Number(e.target.value)))
+                        }
+                        className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                      1 Like Coins (Default: 100)
+                    </label>
+                    <div className="relative">
+                      <ThumbsUp className="absolute left-3 top-3 h-4 w-4 text-amber-400" />
+                      <input
+                        type="number"
+                        min={1}
+                        max={5000}
+                        required
+                        value={likeCoins}
+                        onChange={(e) =>
+                          setLikeCoins(Math.max(1, Number(e.target.value)))
+                        }
+                        className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                      1 Subscriber Coins (Default: 200)
+                    </label>
+                    <div className="relative">
+                      <UserPlus className="absolute left-3 top-3 h-4 w-4 text-teal-400" />
+                      <input
+                        type="number"
+                        min={1}
+                        max={5000}
+                        required
+                        value={subscribeCoins}
+                        onChange={(e) =>
+                          setSubscribeCoins(Math.max(1, Number(e.target.value)))
+                        }
+                        className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                      1 Comment Coins (Default: 100)
+                    </label>
+                    <div className="relative">
+                      <MessageSquare className="absolute left-3 top-3 h-4 w-4 text-amber-400" />
+                      <input
+                        type="number"
+                        min={1}
+                        max={5000}
+                        required
+                        value={commentCoins}
+                        onChange={(e) =>
+                          setCommentCoins(Math.max(1, Number(e.target.value)))
+                        }
+                        className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
 

@@ -69,18 +69,48 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { data: existingSub } = await admin
-      .from("subscribe_logs")
-      .select("id")
-      .eq("campaign_id", campaignId)
-      .eq("subscriber_id", user.id)
-      .maybeSingle();
+    const [{ data: existingSub }, { data: settings }] = await Promise.all([
+      admin
+        .from("subscribe_logs")
+        .select("id")
+        .eq("campaign_id", campaignId)
+        .eq("subscriber_id", user.id)
+        .maybeSingle(),
+      admin
+        .from("app_settings")
+        .select("subscribe_coins")
+        .eq("id", 1)
+        .maybeSingle(),
+    ]);
 
     if (existingSub) {
       return NextResponse.json(
-        { error: "You have already claimed coins for this channel." },
+        { error: "This Email ID has already subscribed & claimed coins for this channel." },
         { status: 409 }
       );
+    }
+
+    // Also block if any profile sharing this email already claimed this channel
+    if (user.email) {
+      const { data: sameEmailProfiles } = await admin
+        .from("profiles")
+        .select("id")
+        .ilike("email", user.email);
+      const ids = (sameEmailProfiles || []).map((p) => p.id);
+      if (ids.length > 0) {
+        const { data: emailClaim } = await admin
+          .from("subscribe_logs")
+          .select("id")
+          .eq("campaign_id", campaignId)
+          .in("subscriber_id", ids)
+          .limit(1);
+        if (emailClaim && emailClaim.length > 0) {
+          return NextResponse.json(
+            { error: "This Email ID has already claimed coins for this channel." },
+            { status: 409 }
+          );
+        }
+      }
     }
 
     const ip = await getClientIp();
@@ -103,11 +133,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const awardedCoins = settings?.subscribe_coins ?? campaign.coins_per_action ?? 200;
+
     const { error: insertErr } = await admin.from("subscribe_logs").insert({
       campaign_id: campaignId,
       subscriber_id: user.id,
       ip_address: ip,
-      coins_awarded: campaign.coins_per_action,
+      coins_awarded: awardedCoins,
     });
 
     if (insertErr) {
@@ -129,20 +161,20 @@ export async function POST(req: NextRequest) {
       .eq("id", user.id)
       .single();
 
-    const newCoins = (profile?.coins || 0) + campaign.coins_per_action;
+    const newCoins = (profile?.coins || 0) + awardedCoins;
     await admin.from("profiles").update({ coins: newCoins }).eq("id", user.id);
 
     await admin.from("coin_transactions").insert({
       user_id: user.id,
-      amount: campaign.coins_per_action,
+      amount: awardedCoins,
       type: "subscribe_earn",
       description: `Subscribed & liked "${campaign.title}"`,
     });
 
     return NextResponse.json({
-      awarded: campaign.coins_per_action,
+      awarded: awardedCoins,
       newCoins,
-      message: `+${campaign.coins_per_action} coins awarded for Subscribe & Like!`,
+      message: `+${awardedCoins} coins awarded for Subscribe & Like!`,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Verification failed";

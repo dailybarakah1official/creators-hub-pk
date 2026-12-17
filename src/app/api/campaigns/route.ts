@@ -142,9 +142,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!Number.isInteger(coinsPerAction) || coinsPerAction < 5 || coinsPerAction > 500) {
+    if (!Number.isInteger(coinsPerAction) || coinsPerAction < 2 || coinsPerAction > 5000) {
       return NextResponse.json(
-        { error: "Coins per view/sub must be between 5 and 500." },
+        { error: "Coins per view/sub must be between 2 and 5000." },
         { status: 400 }
       );
     }

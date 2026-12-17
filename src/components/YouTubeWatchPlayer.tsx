@@ -40,6 +40,8 @@ declare global {
 interface YouTubeWatchPlayerProps {
   campaign: Campaign;
   autoWatch?: boolean;
+  minViewCoins?: number;
+  viewCoinsPer20s?: number;
   onClaimSuccess: (newCoins: number, message: string) => void;
   onClose: () => void;
 }
@@ -47,6 +49,8 @@ interface YouTubeWatchPlayerProps {
 export function YouTubeWatchPlayer({
   campaign,
   autoWatch = false,
+  minViewCoins = 2,
+  viewCoinsPer20s = 10,
   onClaimSuccess,
   onClose,
 }: YouTubeWatchPlayerProps) {
@@ -62,6 +66,10 @@ export function YouTubeWatchPlayer({
   const [error, setError] = useState<string | null>(null);
 
   const requiredSeconds = duration > 0 ? Math.max(1, Math.ceil(duration * 0.7)) : 0;
+  const estimatedCoins = Math.max(
+    minViewCoins,
+    Math.floor(((secondsWatched || requiredSeconds) / 20) * viewCoinsPer20s)
+  );
   const progressPct =
     requiredSeconds > 0
       ? Math.min(100, Math.round((secondsWatched / requiredSeconds) * 100))
@@ -220,7 +228,7 @@ export function YouTubeWatchPlayer({
             )}
           </span>
           <span className="font-semibold text-amber-300">
-            +{campaign.coins_per_action} coins
+            +{estimatedCoins} coins
           </span>
         </div>
 
@@ -262,7 +270,7 @@ export function YouTubeWatchPlayer({
             {claiming
               ? "Verifying..."
               : isEligible
-              ? `Claim +${campaign.coins_per_action} Coins`
+              ? `Claim +${estimatedCoins} Coins`
               : `Watch ${Math.max(0, requiredSeconds - secondsWatched)}s more to unlock`}
           </span>
         </button>

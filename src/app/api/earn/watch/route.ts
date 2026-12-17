@@ -106,6 +106,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const { data: settings } = await admin
+      .from("app_settings")
+      .select("min_view_coins, view_coins_per_20s")
+      .eq("id", 1)
+      .maybeSingle();
+
+    const minViewCoins = settings?.min_view_coins ?? 2;
+    const viewCoinsPer20s = settings?.view_coins_per_20s ?? 10;
+    const awardedCoins = Math.max(
+      minViewCoins,
+      Math.floor((secondsWatched / 20) * viewCoinsPer20s)
+    );
+
     // Record watch log
     const { error: logErr } = await admin.from("watch_logs").insert({
       campaign_id: campaignId,
@@ -113,7 +126,7 @@ export async function POST(req: NextRequest) {
       ip_address: ip,
       seconds_watched: secondsWatched,
       duration_seconds: durationSeconds,
-      coins_awarded: campaign.coins_per_action,
+      coins_awarded: awardedCoins,
     });
 
     if (logErr) {
@@ -135,20 +148,20 @@ export async function POST(req: NextRequest) {
       .eq("id", user.id)
       .single();
 
-    const newCoins = (profile?.coins || 0) + campaign.coins_per_action;
+    const newCoins = (profile?.coins || 0) + awardedCoins;
     await admin.from("profiles").update({ coins: newCoins }).eq("id", user.id);
 
     await admin.from("coin_transactions").insert({
       user_id: user.id,
-      amount: campaign.coins_per_action,
+      amount: awardedCoins,
       type: "watch_earn",
-      description: `Watched 70%+ of "${campaign.title}"`,
+      description: `Watched ${secondsWatched}s (70%+) of "${campaign.title}"`,
     });
 
     return NextResponse.json({
-      awarded: campaign.coins_per_action,
+      awarded: awardedCoins,
       newCoins,
-      message: `+${campaign.coins_per_action} coins added to your wallet!`,
+      message: `+${awardedCoins} coins added to your wallet!`,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not verify watch";
