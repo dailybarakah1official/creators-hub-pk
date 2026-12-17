@@ -120,16 +120,16 @@ export function YouTubeWatchPlayer({
       };
     }
 
-    // Real-time 1s tracker: only increments when video is actually playing
-    // and user hasn't skipped/seeked forward artificially.
+    // Real-time tracker: counts actual played seconds (including throttled background ticks up to 6.5s)
+    // while still blocking manual forward seeks (> 6.5s).
     const interval = setInterval(() => {
       if (!isPlayingRef.current || !playerRef.current) return;
       const current = playerRef.current.getCurrentTime?.() || 0;
       const delta = current - lastVideoTimeRef.current;
       lastVideoTimeRef.current = current;
 
-      if (delta >= 0.4 && delta <= 2.5) {
-        setSecondsWatched((prev) => prev + 1);
+      if (delta >= 0.4 && delta <= 6.5) {
+        setSecondsWatched((prev) => prev + Math.max(1, Math.round(delta)));
       }
     }, 1000);
 

@@ -63,6 +63,29 @@ export default function EarnCoinsPage() {
   const channelCampaigns = campaigns.filter((c) => c.type === "channel");
 
   useEffect(() => {
+    if (!autoWatch) return;
+
+    let wakeLock: { release: () => Promise<void> } | null = null;
+    async function requestWakeLock() {
+      try {
+        const nav = navigator as Navigator & {
+          wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };
+        };
+        if (nav.wakeLock) {
+          wakeLock = await nav.wakeLock.request("screen");
+        }
+      } catch {
+        // Wake Lock not supported or blocked; safe to ignore
+      }
+    }
+    requestWakeLock();
+
+    return () => {
+      wakeLock?.release().catch(() => {});
+    };
+  }, [autoWatch]);
+
+  useEffect(() => {
     if (!autoWatch || nextVideoCountdown <= 0) return;
 
     const timer = setTimeout(() => {

@@ -143,9 +143,16 @@ export function AppShell({ children, profile: externalProfile, onProfileUpdate }
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.14),_transparent_55%)] text-slate-100 pb-20 md:pb-8">
+    <div className="relative min-h-screen overflow-x-hidden bg-slate-950 bg-saas-grid text-slate-100 pb-24 md:pb-10">
+      {/* Ambient SaaS Glow Orbs */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden -z-10">
+        <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-80 w-[42rem] rounded-full bg-emerald-500/15 blur-[120px]" />
+        <div className="absolute top-1/3 -right-24 h-72 w-72 rounded-full bg-teal-500/10 blur-[110px]" />
+        <div className="absolute bottom-0 -left-24 h-72 w-72 rounded-full bg-amber-500/10 blur-[120px]" />
+      </div>
+
       {/* Top Header */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/75 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/75 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-900/40">
@@ -251,8 +258,8 @@ export function AppShell({ children, profile: externalProfile, onProfileUpdate }
       <main className="mx-auto max-w-3xl px-4 py-5">{children}</main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-slate-950/85 backdrop-blur-xl md:hidden">
-        <div className="mx-auto grid max-w-3xl grid-cols-4">
+      <nav className="fixed bottom-3 left-3 right-3 z-40 rounded-2xl border border-white/15 bg-slate-900/85 backdrop-blur-2xl shadow-2xl shadow-black/60 md:hidden">
+        <div className="mx-auto grid max-w-3xl grid-cols-4 p-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -260,8 +267,10 @@ export function AppShell({ children, profile: externalProfile, onProfileUpdate }
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition ${
-                  active ? "text-emerald-400" : "text-slate-400 hover:text-slate-200"
+                className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-semibold transition ${
+                  active
+                    ? "bg-emerald-500/15 text-emerald-300"
+                    : "text-slate-400 hover:text-slate-200"
                 }`}
               >
                 <Icon className={`h-5 w-5 ${active ? "stroke-[2.4]" : ""}`} />
