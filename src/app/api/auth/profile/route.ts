@@ -18,26 +18,51 @@ export async function GET() {
     }
 
     const admin = createAdminClient();
-    const [{ data: profile }, { data: transactions }, { count: referralsCount }] =
-      await Promise.all([
-        admin.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-        admin
-          .from("coin_transactions")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(15),
-        admin
-          .from("profiles")
-          .select("id", { count: "exact", head: true })
-          .eq("referred_by", user.id),
-      ]);
+    const [
+      { data: profile },
+      { data: transactions },
+      { count: referralsCount },
+      { data: myCampaigns },
+      { count: watchCount },
+      { count: subscribeCount },
+    ] = await Promise.all([
+      admin.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      admin
+        .from("coin_transactions")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(15),
+      admin
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("referred_by", user.id),
+      admin
+        .from("campaigns")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(5),
+      admin
+        .from("watch_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("watcher_id", user.id),
+      admin
+        .from("subscribe_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("subscriber_id", user.id),
+    ]);
 
     return NextResponse.json({
       configured: true,
       profile,
       transactions: transactions || [],
       referralsCount: referralsCount || 0,
+      myCampaigns: myCampaigns || [],
+      stats: {
+        watchCount: watchCount || 0,
+        subscribeCount: subscribeCount || 0,
+      },
     });
   } catch {
     return NextResponse.json({ configured: true, profile: null }, { status: 500 });
