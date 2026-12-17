@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { WelcomeTaskCard } from "@/components/WelcomeTaskCard";
 import type { CoinTransaction, Profile } from "@/lib/types";
 
 export default function HomePage() {
@@ -37,6 +38,15 @@ export default function HomePage() {
   return (
     <AppShell profile={profile} onProfileUpdate={setProfile}>
       <div className="space-y-5">
+        {/* Mandatory Welcome Task (shown until completed) */}
+        {profile && !profile.welcome_task_completed && (
+          <WelcomeTaskCard
+            onClaimed={(updatedProfile) => {
+              setProfile(updatedProfile);
+            }}
+          />
+        )}
+
         {/* Hero / Wallet Card */}
         {profile ? (
           <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/80 via-slate-900 to-slate-950 p-5 shadow-xl">

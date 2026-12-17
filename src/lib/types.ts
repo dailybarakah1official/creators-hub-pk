@@ -5,6 +5,7 @@ export interface Profile {
   full_name: string;
   channel_name: string;
   coins: number;
+  welcome_task_completed?: boolean;
   referral_code: string;
   referred_by: string | null;
   created_at: string;

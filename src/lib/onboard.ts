@@ -69,7 +69,8 @@ export async function onboardUser(params: OnboardParams) {
         whatsapp_number: params.whatsappNumber ?? "",
         full_name: fullName,
         channel_name: channelName,
-        coins: 100,
+        coins: 0,
+        welcome_task_completed: false,
         referral_code: referralCode,
         referred_by: referrerId,
       },
@@ -81,13 +82,6 @@ export async function onboardUser(params: OnboardParams) {
   if (upsertError) {
     throw new Error(`Profile upsert failed: ${upsertError.message}`);
   }
-
-  await admin.from("coin_transactions").insert({
-    user_id: params.userId,
-    amount: 100,
-    type: "signup_bonus",
-    description: "Welcome bonus: 100 starting coins for joining Creators Hub",
-  });
 
   if (referrerId) {
     const { data: refProfile } = await admin

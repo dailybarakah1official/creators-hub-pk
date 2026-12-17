@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await admin
       .from("profiles")
-      .select("id, coins")
+      .select("id, coins, welcome_task_completed")
       .eq("id", user.id)
       .single();
 
@@ -186,6 +186,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Profile not found. Please complete onboarding." },
         { status: 404 }
+      );
+    }
+
+    if (!profile.welcome_task_completed) {
+      return NextResponse.json(
+        {
+          error:
+            "Add Link is locked. Complete the Welcome Task on your Dashboard to unlock 100 free coins first.",
+        },
+        { status: 403 }
       );
     }
 

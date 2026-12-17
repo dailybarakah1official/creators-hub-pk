@@ -10,7 +10,8 @@ create table if not exists public.profiles (
   whatsapp_number text not null,
   full_name text not null default '',
   channel_name text not null default '',
-  coins integer not null default 100 check (coins >= 0),
+  coins integer not null default 0 check (coins >= 0),
+  welcome_task_completed boolean not null default false,
   referral_code text unique not null,
   referred_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now()

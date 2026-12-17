@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ExternalLink,
+  Lock,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import {
@@ -106,7 +107,7 @@ export default function AddCampaignPage() {
         {!profile && (
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 flex items-center justify-between gap-3">
             <p className="text-xs text-amber-200">
-              Sign in to submit your YouTube video or channel (100 free coins on signup).
+              Sign in and complete the Welcome Task to unlock Add Link and get 100 free coins.
             </p>
             <Link
               href="/auth"
@@ -116,6 +117,27 @@ export default function AddCampaignPage() {
             </Link>
           </div>
         )}
+
+        {profile && !profile.welcome_task_completed ? (
+          <div className="rounded-2xl border-2 border-amber-500/40 bg-slate-900/90 p-6 text-center space-y-3 shadow-xl">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400">
+              <Lock className="h-6 w-6" />
+            </div>
+            <h2 className="text-lg font-bold text-white">Add Link is Locked</h2>
+            <p className="text-xs text-slate-300 max-w-sm mx-auto">
+              Complete the mandatory 4-step <strong>Welcome Task</strong> on your
+              Dashboard first to unlock <strong>100 free coins</strong> and start
+              promoting your videos or channel.
+            </p>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400 transition"
+            >
+              Complete Welcome Task
+            </Link>
+          </div>
+        ) : (
+          <>
 
         {/* Type Selector */}
         <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-1.5">
@@ -327,6 +349,8 @@ export default function AddCampaignPage() {
               })}
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
     </AppShell>
