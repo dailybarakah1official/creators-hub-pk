@@ -72,12 +72,31 @@ create table if not exists public.coin_transactions (
 
 create index if not exists idx_coin_tx_user on public.coin_transactions (user_id, created_at desc);
 
+-- 6. App Settings (Secret Admin Panel configuration)
+create table if not exists public.app_settings (
+  id integer primary key default 1 check (id = 1),
+  welcome_channel_url text not null default 'https://www.youtube.com/@CreatorsHubPK',
+  welcome_video_url text not null default 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  welcome_bonus_coins integer not null default 100 check (welcome_bonus_coins >= 0 and welcome_bonus_coins <= 10000),
+  updated_at timestamptz not null default now()
+);
+
+insert into public.app_settings (id, welcome_channel_url, welcome_video_url, welcome_bonus_coins)
+values (1, 'https://www.youtube.com/@CreatorsHubPK', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 100)
+on conflict (id) do nothing;
+
 -- Row Level Security
 alter table public.profiles enable row level security;
 alter table public.campaigns enable row level security;
 alter table public.watch_logs enable row level security;
 alter table public.subscribe_logs enable row level security;
 alter table public.coin_transactions enable row level security;
+alter table public.app_settings enable row level security;
+
+create policy "Anyone authenticated can read app settings"
+  on public.app_settings for select
+  to authenticated
+  using (true);
 
 -- Grants for Supabase API roles
 grant usage on schema public to anon, authenticated, service_role;

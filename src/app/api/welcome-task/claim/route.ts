@@ -19,11 +19,14 @@ export async function POST() {
     }
 
     const admin = createAdminClient();
-    const { data: profile, error: fetchErr } = await admin
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .single();
+    const [{ data: profile, error: fetchErr }, { data: settings }] = await Promise.all([
+      admin.from("profiles").select("*").eq("id", user.id).single(),
+      admin
+        .from("app_settings")
+        .select("welcome_bonus_coins")
+        .eq("id", 1)
+        .maybeSingle(),
+    ]);
 
     if (fetchErr || !profile) {
       return NextResponse.json(
@@ -39,7 +42,9 @@ export async function POST() {
       );
     }
 
-    const updatedCoins = (profile.coins || 0) + 100;
+    const bonusCoins = settings?.welcome_bonus_coins ?? 100;
+    const updatedCoins = (profile.coins || 0) + bonusCoins;
+
     const { data: updatedProfile, error: updateErr } = await admin
       .from("profiles")
       .update({
@@ -56,14 +61,14 @@ export async function POST() {
 
     await admin.from("coin_transactions").insert({
       user_id: user.id,
-      amount: 100,
+      amount: bonusCoins,
       type: "signup_bonus",
-      description: "Welcome Task completed: +100 free coins unlocked!",
+      description: `Welcome Task completed: +${bonusCoins} free coins unlocked!`,
     });
 
     return NextResponse.json({
       profile: updatedProfile,
-      message: "100 Free Coins unlocked! Your Add Link page is now active.",
+      message: `${bonusCoins} Free Coins unlocked! Your Add Link page is now active.`,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not claim welcome coins";

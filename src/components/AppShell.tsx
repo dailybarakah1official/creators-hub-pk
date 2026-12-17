@@ -12,8 +12,10 @@ import {
   LogOut,
   LogIn,
   AlertTriangle,
+  ShieldCheck,
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { isAdminEmail } from "@/lib/adminAuth";
 import type { Profile } from "@/lib/types";
 
 interface AppShellProps {
@@ -141,9 +143,9 @@ export function AppShell({ children, profile: externalProfile, onProfileUpdate }
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-20 md:pb-8">
+    <div className="min-h-screen bg-slate-950 bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.14),_transparent_55%)] text-slate-100 pb-20 md:pb-8">
       {/* Top Header */}
-      <header className="sticky top-0 z-40 border-b border-emerald-900/50 bg-slate-950/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-900/40">
@@ -167,6 +169,16 @@ export function AppShell({ children, profile: externalProfile, onProfileUpdate }
           <div className="flex items-center gap-2">
             {profile ? (
               <>
+                {isAdminEmail(profile.email) && (
+                  <Link
+                    href="/admin"
+                    title="Secret Admin Panel"
+                    className="flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Admin</span>
+                  </Link>
+                )}
                 <Link
                   href="/earn"
                   className="flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 text-sm font-semibold text-amber-300 hover:bg-amber-500/20 transition"
@@ -239,7 +251,7 @@ export function AppShell({ children, profile: externalProfile, onProfileUpdate }
       <main className="mx-auto max-w-3xl px-4 py-5">{children}</main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur-md md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-slate-950/85 backdrop-blur-xl md:hidden">
         <div className="mx-auto grid max-w-3xl grid-cols-4">
           {navItems.map((item) => {
             const Icon = item.icon;

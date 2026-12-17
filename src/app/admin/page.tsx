@@ -1,0 +1,245 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ShieldAlert,
+  ShieldCheck,
+  Users,
+  Activity,
+  Save,
+  Tv,
+  Video,
+  Coins,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import type { Profile } from "@/lib/types";
+
+export default function AdminPage() {
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [forbidden, setForbidden] = useState(false);
+
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [activeCampaigns, setActiveCampaigns] = useState(0);
+
+  const [welcomeChannelUrl, setWelcomeChannelUrl] = useState("");
+  const [welcomeVideoUrl, setWelcomeVideoUrl] = useState("");
+  const [welcomeBonusCoins, setWelcomeBonusCoins] = useState(100);
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      setLoading(true);
+      try {
+        const res = await fetch("/api/admin/settings", { cache: "no-store" });
+        if (res.status === 401 || res.status === 403) {
+          setForbidden(true);
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || "Failed to load admin settings.");
+          return;
+        }
+        setTotalUsers(data.stats?.totalUsers ?? 0);
+        setActiveCampaigns(data.stats?.activeCampaigns ?? 0);
+        setWelcomeChannelUrl(data.settings?.welcome_channel_url || "");
+        setWelcomeVideoUrl(data.settings?.welcome_video_url || "");
+        setWelcomeBonusCoins(data.settings?.welcome_bonus_coins ?? 100);
+      } catch {
+        setError("Network error while loading admin panel.");
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    setSaving(true);
+
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          welcomeChannelUrl,
+          welcomeVideoUrl,
+          welcomeBonusCoins,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not save settings.");
+        return;
+      }
+      setSuccess(data.message || "Settings updated successfully!");
+    } catch {
+      setError("Network error while saving settings.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <AppShell profile={profile} onProfileUpdate={setProfile}>
+      <div className="space-y-5">
+        {loading ? (
+          <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-8 text-center text-sm text-slate-400">
+            Verifying admin access...
+          </div>
+        ) : forbidden ? (
+          <div className="rounded-3xl border border-rose-500/30 bg-slate-900/70 backdrop-blur-xl p-8 text-center space-y-4 shadow-2xl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400">
+              <ShieldAlert className="h-7 w-7" />
+            </div>
+            <h1 className="text-xl font-bold text-white">Access Denied</h1>
+            <p className="text-xs text-slate-400 max-w-sm mx-auto">
+              This secret admin panel is restricted to the authorized Creators Hub PK
+              administrator account only.
+            </p>
+            <Link
+              href="/"
+              className="inline-flex items-center justify-center rounded-xl bg-white/10 border border-white/15 px-5 py-2.5 text-xs font-semibold text-white hover:bg-white/15 transition"
+            >
+              Return to Dashboard
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* Header */}
+            <div className="rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-emerald-950/60 via-slate-900/80 to-slate-950/90 backdrop-blur-xl p-5 shadow-2xl">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Secret Admin Panel</span>
+              </div>
+              <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white">
+                Creators Hub PK Control Center
+              </h1>
+              <p className="mt-1 text-xs text-slate-300">
+                Manage the mandatory Welcome Task links, bonus coins, and monitor live
+                community metrics.
+              </p>
+            </div>
+
+            {/* Stats */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-lg">
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <Users className="h-4 w-4 text-emerald-400" />
+                  <span>Total Registered Users</span>
+                </div>
+                <p className="mt-2 text-3xl font-extrabold text-white">{totalUsers}</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-lg">
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <Activity className="h-4 w-4 text-amber-400" />
+                  <span>Active Campaigns</span>
+                </div>
+                <p className="mt-2 text-3xl font-extrabold text-amber-300">
+                  {activeCampaigns}
+                </p>
+              </div>
+            </div>
+
+            {error && (
+              <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {success && (
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
+                <span>{success}</span>
+              </div>
+            )}
+
+            {/* Welcome Task Settings Form */}
+            <form
+              onSubmit={handleSave}
+              className="rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-5 space-y-4 shadow-2xl"
+            >
+              <h2 className="text-sm font-bold text-white">
+                Welcome Task Configuration
+              </h2>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                  Welcome Channel URL (Subscribe Step)
+                </label>
+                <div className="relative">
+                  <Tv className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
+                  <input
+                    type="url"
+                    required
+                    placeholder="https://www.youtube.com/@YourChannel"
+                    value={welcomeChannelUrl}
+                    onChange={(e) => setWelcomeChannelUrl(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                  Welcome Video URL (Like, Comment &amp; Share Steps)
+                </label>
+                <div className="relative">
+                  <Video className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
+                  <input
+                    type="url"
+                    required
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    value={welcomeVideoUrl}
+                    onChange={(e) => setWelcomeVideoUrl(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                  Welcome Bonus Coins (Default: 100)
+                </label>
+                <div className="relative">
+                  <Coins className="absolute left-3 top-3 h-4 w-4 text-amber-400" />
+                  <input
+                    type="number"
+                    min={0}
+                    max={10000}
+                    required
+                    value={welcomeBonusCoins}
+                    onChange={(e) =>
+                      setWelcomeBonusCoins(Math.max(0, Number(e.target.value)))
+                    }
+                    className="w-full rounded-xl border border-white/10 bg-slate-950/80 py-2.5 pl-9 pr-3 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 py-3 text-sm font-semibold text-white hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 transition shadow-lg shadow-emerald-900/30"
+              >
+                <Save className="h-4 w-4" />
+                <span>{saving ? "Saving Settings..." : "Save / Update Settings"}</span>
+              </button>
+            </form>
+          </>
+        )}
+      </div>
+    </AppShell>
+  );
+}

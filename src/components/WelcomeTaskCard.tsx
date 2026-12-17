@@ -22,6 +22,10 @@ interface WelcomeTaskCardProps {
 }
 
 export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
+  const [channelUrl, setChannelUrl] = useState(WELCOME_CHANNEL_URL);
+  const [videoUrl, setVideoUrl] = useState(WELCOME_VIDEO_URL);
+  const [bonusCoins, setBonusCoins] = useState(100);
+
   const [timers, setTimers] = useState<Record<StepKey, number>>({
     subscribe: 0,
     like: 0,
@@ -39,6 +43,21 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
   const [claiming, setClaiming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/settings/welcome", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.welcome_channel_url) setChannelUrl(data.welcome_channel_url);
+        if (data.welcome_video_url) setVideoUrl(data.welcome_video_url);
+        if (typeof data.welcome_bonus_coins === "number") {
+          setBonusCoins(data.welcome_bonus_coins);
+        }
+      })
+      .catch(() => {
+        // fallback to defaults
+      });
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -69,13 +88,13 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
   }
 
   function handleShareWhatsApp() {
-    const text = `Check out this YouTube video & join Creators Hub PK: ${WELCOME_VIDEO_URL}`;
+    const text = `Check out this YouTube video & join Creators Hub PK: ${videoUrl}`;
     startStep("share", `https://wa.me/?text=${encodeURIComponent(text)}`);
   }
 
   async function handleCopyShare() {
     try {
-      await navigator.clipboard.writeText(WELCOME_VIDEO_URL);
+      await navigator.clipboard.writeText(videoUrl);
       setCopiedShare(true);
       setTimeout(() => setCopiedShare(false), 2000);
     } catch {
@@ -98,7 +117,7 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
       const res = await fetch("/api/welcome-task/claim", { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Could not claim 100 free coins.");
+        setError(data.error || `Could not claim ${bonusCoins} free coins.`);
         return;
       }
       onClaimed(data.profile);
@@ -120,39 +139,39 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
       key: "subscribe",
       label: "1. Subscribe Channel",
       desc: "Open the official channel and hit Subscribe",
-      url: WELCOME_CHANNEL_URL,
+      url: channelUrl,
       icon: UserPlus,
     },
     {
       key: "like",
       label: "2. Like Video",
       desc: "Open the welcome video and tap Like",
-      url: WELCOME_VIDEO_URL,
+      url: videoUrl,
       icon: ThumbsUp,
     },
     {
       key: "comment",
       label: "3. Comment on Video",
       desc: "Drop a helpful comment on the video",
-      url: WELCOME_VIDEO_URL,
+      url: videoUrl,
       icon: MessageSquare,
     },
   ];
 
   return (
-    <div className="rounded-2xl border-2 border-amber-500/50 bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950 p-5 shadow-xl space-y-4">
+    <div className="relative overflow-hidden rounded-3xl border border-amber-400/40 bg-gradient-to-br from-amber-500/10 via-slate-900/90 to-slate-950/95 backdrop-blur-xl p-5 shadow-2xl space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
             <Gift className="h-3.5 w-3.5" />
             <span>Mandatory Welcome Task</span>
           </div>
-          <h2 className="mt-2 text-lg font-extrabold text-white">
-            Complete Welcome Task to Unlock 100 Free Coins!
+          <h2 className="mt-2 text-lg font-extrabold tracking-tight text-white">
+            Complete Welcome Task to Unlock {bonusCoins} Free Coins!
           </h2>
           <p className="mt-0.5 text-xs text-slate-300">
             Complete all 4 steps ({completedCount}/4 done) to unlock{" "}
-            <strong className="text-amber-300">100 coins</strong> and your{" "}
+            <strong className="text-amber-300">{bonusCoins} coins</strong> and your{" "}
             <strong className="text-emerald-300">Add Link</strong> page.
           </p>
         </div>
@@ -167,18 +186,18 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
           return (
             <div
               key={s.key}
-              className={`flex items-center justify-between gap-3 rounded-xl border p-3 transition ${
+              className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 transition ${
                 isDone
                   ? "border-emerald-500/40 bg-emerald-500/10"
-                  : "border-slate-800 bg-slate-950/80"
+                  : "border-white/10 bg-slate-950/60 hover:border-white/20"
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                     isDone
                       ? "bg-emerald-500/20 text-emerald-400"
-                      : "bg-slate-800 text-slate-300"
+                      : "bg-white/5 text-slate-300"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -190,12 +209,12 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
               </div>
 
               {isDone ? (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1.5 text-xs font-semibold text-emerald-300">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-500/20 px-2.5 py-1.5 text-xs font-semibold text-emerald-300">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Verified
                 </span>
               ) : remaining > 0 ? (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-500/20 px-2.5 py-1.5 text-xs font-semibold text-amber-300">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-amber-500/20 px-2.5 py-1.5 text-xs font-semibold text-amber-300">
                   <Clock className="h-3.5 w-3.5 animate-pulse" />
                   {remaining}s
                 </span>
@@ -203,7 +222,7 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
                 <button
                   type="button"
                   onClick={() => startStep(s.key, s.url)}
-                  className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 transition"
+                  className="shrink-0 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:from-emerald-500 hover:to-teal-500 transition shadow-sm"
                 >
                   Open &amp; Verify
                 </button>
@@ -214,18 +233,18 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
 
         {/* Step 4: Share Video (WhatsApp / Copy Link) */}
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 transition ${
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 transition ${
             verified.share
               ? "border-emerald-500/40 bg-emerald-500/10"
-              : "border-slate-800 bg-slate-950/80"
+              : "border-white/10 bg-slate-950/60 hover:border-white/20"
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                 verified.share
                   ? "bg-emerald-500/20 text-emerald-400"
-                  : "bg-slate-800 text-slate-300"
+                  : "bg-white/5 text-slate-300"
               }`}
             >
               <Share2 className="h-4 w-4" />
@@ -241,12 +260,12 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
           </div>
 
           {verified.share ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1.5 text-xs font-semibold text-emerald-300">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-500/20 px-2.5 py-1.5 text-xs font-semibold text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Verified
             </span>
           ) : timers.share > 0 ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-500/20 px-2.5 py-1.5 text-xs font-semibold text-amber-300">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-amber-500/20 px-2.5 py-1.5 text-xs font-semibold text-amber-300">
               <Clock className="h-3.5 w-3.5 animate-pulse" />
               {timers.share}s
             </span>
@@ -255,14 +274,14 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
               <button
                 type="button"
                 onClick={handleShareWhatsApp}
-                className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 transition"
+                className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:from-emerald-500 hover:to-teal-500 transition"
               >
                 WhatsApp
               </button>
               <button
                 type="button"
                 onClick={handleCopyShare}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
+                className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10 transition"
               >
                 <Copy className="h-3 w-3" />
                 {copiedShare ? "Copied" : "Copy"}
@@ -282,14 +301,14 @@ export function WelcomeTaskCard({ onClaimed }: WelcomeTaskCardProps) {
         type="button"
         disabled={!allVerified || claiming}
         onClick={handleClaim}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-lg"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 py-3.5 text-sm font-bold text-slate-950 hover:from-amber-300 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-lg shadow-amber-900/30"
       >
         <Coins className="h-4 w-4" />
         <span>
           {claiming
-            ? "Unlocking 100 Coins..."
+            ? `Unlocking ${bonusCoins} Coins...`
             : allVerified
-            ? "Claim 100 Free Coins"
+            ? `Claim ${bonusCoins} Free Coins`
             : `Complete All 4 Steps (${completedCount}/4)`}
         </span>
       </button>
