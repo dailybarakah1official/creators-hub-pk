@@ -8,6 +8,8 @@ interface YTPlayer {
   getDuration: () => number;
   getCurrentTime: () => number;
   getPlayerState: () => number;
+  playVideo?: () => void;
+  mute?: () => void;
   destroy: () => void;
 }
 
@@ -37,12 +39,14 @@ declare global {
 
 interface YouTubeWatchPlayerProps {
   campaign: Campaign;
+  autoWatch?: boolean;
   onClaimSuccess: (newCoins: number, message: string) => void;
   onClose: () => void;
 }
 
 export function YouTubeWatchPlayer({
   campaign,
+  autoWatch = false,
   onClaimSuccess,
   onClose,
 }: YouTubeWatchPlayerProps) {
@@ -76,11 +80,16 @@ export function YouTubeWatchPlayer({
           rel: 0,
           modestbranding: 1,
           playsinline: 1,
+          autoplay: autoWatch ? 1 : 0,
         },
         events: {
           onReady: (e) => {
             const dur = Math.floor(e.target.getDuration() || 0);
             if (dur > 0) setDuration(dur);
+            if (autoWatch) {
+              e.target.mute?.();
+              e.target.playVideo?.();
+            }
           },
           onStateChange: (e) => {
             const playingState = window.YT?.PlayerState?.PLAYING ?? 1;
@@ -134,7 +143,17 @@ export function YouTubeWatchPlayer({
         // ignore
       }
     };
-  }, [campaign.youtube_id]);
+  }, [campaign.youtube_id, autoWatch]);
+
+  const autoClaimTriggeredRef = useRef(false);
+
+  useEffect(() => {
+    if (autoWatch && isEligible && !claiming && !claimed && !autoClaimTriggeredRef.current) {
+      autoClaimTriggeredRef.current = true;
+      handleClaim();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoWatch, isEligible, claiming, claimed]);
 
   async function handleClaim() {
     if (!isEligible || claiming || claimed) return;

@@ -10,6 +10,8 @@ import {
   ExternalLink,
   CheckCircle2,
   Clock,
+  Zap,
+  Square,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { YouTubeWatchPlayer } from "@/components/YouTubeWatchPlayer";
@@ -25,6 +27,9 @@ export default function EarnCoinsPage() {
   const [loading, setLoading] = useState(true);
 
   const [activeVideo, setActiveVideo] = useState<Campaign | null>(null);
+  const [autoWatch, setAutoWatch] = useState(false);
+  const [nextVideoCountdown, setNextVideoCountdown] = useState(0);
+  const [queuedNextVideo, setQueuedNextVideo] = useState<Campaign | null>(null);
   const [openedChannelAt, setOpenedChannelAt] = useState<Record<string, number>>({});
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(
@@ -54,7 +59,44 @@ export default function EarnCoinsPage() {
   }, []);
 
   const videoCampaigns = campaigns.filter((c) => c.type === "video");
+  const eligibleVideos = videoCampaigns.filter((c) => !ipBlockedIds.includes(c.id));
   const channelCampaigns = campaigns.filter((c) => c.type === "channel");
+
+  useEffect(() => {
+    if (!autoWatch || nextVideoCountdown <= 0) return;
+
+    const timer = setTimeout(() => {
+      if (nextVideoCountdown === 1) {
+        setNextVideoCountdown(0);
+        if (queuedNextVideo) {
+          setActiveVideo(queuedNextVideo);
+          setQueuedNextVideo(null);
+        }
+      } else {
+        setNextVideoCountdown((c) => c - 1);
+      }
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [autoWatch, nextVideoCountdown, queuedNextVideo]);
+
+  function handleStartAutoWatch() {
+    if (!profile || eligibleVideos.length === 0) return;
+    setBanner(null);
+    setTab("watch");
+    setAutoWatch(true);
+    setNextVideoCountdown(0);
+    setQueuedNextVideo(null);
+    if (!activeVideo) {
+      setActiveVideo(eligibleVideos[0]);
+    }
+  }
+
+  function handleStopAutoWatch() {
+    setAutoWatch(false);
+    setNextVideoCountdown(0);
+    setQueuedNextVideo(null);
+  }
 
   function handleOpenChannel(campaign: Campaign) {
     setBanner(null);
@@ -172,18 +214,93 @@ export default function EarnCoinsPage() {
           </div>
         )}
 
+        {/* Hands-Free Auto-Watch Bar */}
+        {tab === "watch" && profile && !loading && (
+          <div className="rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+            {autoWatch ? (
+              <>
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="text-xs font-semibold text-emerald-300">
+                    Auto-Watch Active: Earning Coins Automatically...
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleStopAutoWatch}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/25 transition"
+                >
+                  <Square className="h-3 w-3 fill-current" />
+                  <span>Stop</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="text-xs text-slate-300">
+                  <span className="font-semibold text-white">Hands-Free Mode:</span>{" "}
+                  Queue {eligibleVideos.length} video{eligibleVideos.length === 1 ? "" : "s"} automatically
+                </div>
+                <button
+                  type="button"
+                  disabled={eligibleVideos.length === 0}
+                  onClick={handleStartAutoWatch}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:from-emerald-500 hover:to-teal-500 disabled:opacity-40 transition shadow-sm"
+                >
+                  <Zap className="h-3.5 w-3.5" />
+                  <span>Start Auto-Watch</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* 3-Second Next Video Countdown */}
+        {autoWatch && nextVideoCountdown > 0 && queuedNextVideo && (
+          <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-center space-y-1">
+            <p className="text-xs font-semibold text-emerald-300">
+              Loading next video in {nextVideoCountdown}s...
+            </p>
+            <p className="text-[11px] text-slate-300 truncate">
+              Up next: {queuedNextVideo.title} (+{queuedNextVideo.coins_per_action} coins)
+            </p>
+          </div>
+        )}
+
         {/* Active YouTube IFrame Player */}
         {activeVideo && tab === "watch" && (
           <YouTubeWatchPlayer
+            key={activeVideo.id}
             campaign={activeVideo}
-            onClose={() => setActiveVideo(null)}
+            autoWatch={autoWatch}
+            onClose={() => {
+              setActiveVideo(null);
+              handleStopAutoWatch();
+            }}
             onClaimSuccess={(newCoins, message) => {
+              const claimedId = activeVideo.id;
+              const nextBlocked = [...ipBlockedIds, claimedId];
               setBanner({ type: "ok", text: message });
-              setIpBlockedIds((prev) => [...prev, activeVideo.id]);
+              setIpBlockedIds(nextBlocked);
               if (profile) {
                 setProfile({ ...profile, coins: newCoins });
               }
               setActiveVideo(null);
+
+              if (autoWatch) {
+                const nextVideo = videoCampaigns.find(
+                  (v) => v.id !== claimedId && !nextBlocked.includes(v.id)
+                );
+                if (nextVideo) {
+                  setQueuedNextVideo(nextVideo);
+                  setNextVideoCountdown(3);
+                } else {
+                  setAutoWatch(false);
+                  setBanner({
+                    type: "ok",
+                    text: `${message} All available videos in the queue have been watched!`,
+                  });
+                }
+              }
             }}
           />
         )}
