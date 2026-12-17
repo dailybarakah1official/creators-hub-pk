@@ -16,6 +16,12 @@ export const metadata: Metadata = {
   title: "Creators Hub — Pakistani YouTube Creators Community & Watch-Time Exchange",
   description:
     "Mobile-first community for Pakistani YouTube creators to exchange real watch time, subscribers, and grow together.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Creators Hub PK",
+  },
 };
 
 export const viewport: Viewport = {

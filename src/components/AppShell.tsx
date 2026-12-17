@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   ShieldCheck,
   Zap,
+  Monitor,
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { isAdminEmail } from "@/lib/adminAuth";
@@ -137,6 +138,7 @@ export function AppShell({ children, profile: externalProfile, onProfileUpdate }
   const navItems = [
     { href: "/", label: "Dashboard", shortLabel: "Home", icon: LayoutDashboard },
     { href: "/earn", label: "Earn Coins", shortLabel: "Earn", icon: PlaySquare },
+    { href: "/client", label: "Desktop / Mobile Client", shortLabel: "Client", icon: Monitor },
     { href: "/add", label: "Add Video / Channel", shortLabel: "Add Link", icon: PlusCircle },
     { href: "/referrals", label: "Referrals", shortLabel: "Referrals", icon: Users },
   ];
@@ -348,7 +350,7 @@ export function AppShell({ children, profile: externalProfile, onProfileUpdate }
 
       {/* Mobile Bottom Navigation */}
       <nav className="fixed bottom-3 left-3 right-3 z-40 rounded-2xl border border-white/15 bg-slate-900/85 backdrop-blur-2xl shadow-2xl shadow-black/60 md:hidden">
-        <div className="mx-auto grid grid-cols-4 p-1">
+        <div className="mx-auto grid grid-cols-5 p-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;

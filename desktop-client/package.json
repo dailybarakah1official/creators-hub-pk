@@ -1,0 +1,22 @@
+{
+  "name": "creators-hub-pk-desktop-client",
+  "version": "1.0.0",
+  "description": "Creators Hub PK Desktop Auto-Watch Client (Windows / macOS)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.creatorshubpk.client",
+    "productName": "Creators Hub PK Client",
+    "win": {
+      "target": "nsis"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}
