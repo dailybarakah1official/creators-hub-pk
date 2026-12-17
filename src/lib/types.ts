@@ -7,6 +7,10 @@ export interface Profile {
   coins: number;
   welcome_task_completed?: boolean;
   last_seen_at?: string;
+  last_daily_checkin?: string | null;
+  daily_streak?: number;
+  is_banned?: boolean;
+  membership_tier?: "free" | "pro";
   referral_code: string;
   referred_by: string | null;
   created_at: string;
@@ -45,7 +49,30 @@ export interface CoinTransaction {
   id: string;
   user_id: string;
   amount: number;
-  type: "signup_bonus" | "referral_bonus" | "watch_earn" | "subscribe_earn" | "campaign_spend";
+  type:
+    | "signup_bonus"
+    | "referral_bonus"
+    | "watch_earn"
+    | "subscribe_earn"
+    | "campaign_spend"
+    | "campaign_refund"
+    | "daily_bonus"
+    | "admin_gift"
+    | "store_purchase";
   description: string;
   created_at: string;
+}
+
+export interface StoreOrder {
+  id: string;
+  user_id: string;
+  package_name: string;
+  amount_pkr: number;
+  coins_amount: number;
+  grants_pro: boolean;
+  payment_method: "JazzCash" | "Easypaisa";
+  trx_id: string;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+  user_email?: string;
 }

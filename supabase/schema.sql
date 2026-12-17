@@ -13,6 +13,10 @@ create table if not exists public.profiles (
   coins integer not null default 0 check (coins >= 0),
   welcome_task_completed boolean not null default false,
   last_seen_at timestamptz not null default now(),
+  last_daily_checkin date,
+  daily_streak integer not null default 0,
+  is_banned boolean not null default false,
+  membership_tier text not null default 'free' check (membership_tier in ('free', 'pro')),
   referral_code text unique not null,
   referred_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now()
@@ -66,7 +70,7 @@ create table if not exists public.coin_transactions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
   amount integer not null,
-  type text not null check (type in ('signup_bonus', 'referral_bonus', 'watch_earn', 'subscribe_earn', 'campaign_spend')),
+  type text not null check (type in ('signup_bonus', 'referral_bonus', 'watch_earn', 'subscribe_earn', 'campaign_spend', 'campaign_refund', 'daily_bonus', 'admin_gift', 'store_purchase')),
   description text not null,
   created_at timestamptz not null default now()
 );
@@ -141,3 +145,25 @@ create policy "Users can view own subscribe logs"
 create policy "Users can view own coin transactions"
   on public.coin_transactions for select
   using (auth.uid() = user_id);
+
+-- 7. Store Orders (JazzCash / Easypaisa Coin & Pro Packages)
+create table if not exists public.store_orders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  package_name text not null,
+  amount_pkr integer not null,
+  coins_amount integer not null,
+  grants_pro boolean not null default false,
+  payment_method text not null check (payment_method in ('JazzCash', 'Easypaisa')),
+  trx_id text not null,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.store_orders enable row level security;
+
+create policy "Users can view own store orders"
+  on public.store_orders for select
+  using (auth.uid() = user_id);
+
+grant all on table public.store_orders to anon, authenticated, service_role;

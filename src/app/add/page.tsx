@@ -10,6 +10,9 @@ import {
   AlertCircle,
   ExternalLink,
   Lock,
+  Pause,
+  Play,
+  Trash2,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import {
@@ -51,6 +54,53 @@ export default function AddCampaignPage() {
   const extractedChannelId =
     type === "channel" ? extractYouTubeChannelIdentifier(url) : null;
   const totalCost = coinsPerAction * targetActions;
+
+  useEffect(() => {
+    if (type !== "video" || !extractedVideoId) return;
+    let active = true;
+    fetch(`/api/youtube/meta?url=${encodeURIComponent(url)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (active && data.title && !title.trim()) {
+          setTitle(data.title);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extractedVideoId, type]);
+
+  async function handleToggleCampaign(c: Campaign) {
+    setError(null);
+    setSuccess(null);
+    const res = await fetch(`/api/campaigns/${c.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isActive: !c.is_active }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error || "Could not update campaign.");
+      return;
+    }
+    setSuccess(c.is_active ? "Campaign paused." : "Campaign resumed!");
+    await loadData();
+  }
+
+  async function handleCancelCampaign(c: Campaign) {
+    setError(null);
+    setSuccess(null);
+    const res = await fetch(`/api/campaigns/${c.id}`, { method: "DELETE" });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error || "Could not cancel campaign.");
+      return;
+    }
+    setSuccess(data.message || "Campaign cancelled.");
+    await loadData();
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -343,6 +393,33 @@ export default function AddCampaignPage() {
                         className="h-full bg-emerald-500 transition-all"
                         style={{ width: `${pct}%` }}
                       />
+                    </div>
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCampaign(c)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-white/10 transition"
+                      >
+                        {c.is_active ? (
+                          <>
+                            <Pause className="h-3 w-3" />
+                            <span>Pause</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-3 w-3" />
+                            <span>Resume</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCancelCampaign(c)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 transition"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Cancel &amp; Refund</span>
+                      </button>
                     </div>
                   </div>
                 );

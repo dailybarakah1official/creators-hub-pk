@@ -18,9 +18,12 @@ import {
   ThumbsUp,
   UserPlus,
   MessageSquare,
+  ShoppingBag,
+  Ban,
+  Crown,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import type { Campaign, Profile } from "@/lib/types";
+import type { Campaign, Profile, StoreOrder } from "@/lib/types";
 
 export default function AdminPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -33,6 +36,8 @@ export default function AdminPage() {
   const [activeCampaigns, setActiveCampaigns] = useState(0);
   const [totalCoinsClaimed, setTotalCoinsClaimed] = useState(0);
   const [activeCampaignsList, setActiveCampaignsList] = useState<Campaign[]>([]);
+  const [usersList, setUsersList] = useState<Profile[]>([]);
+  const [ordersList, setOrdersList] = useState<StoreOrder[]>([]);
 
   const [welcomeChannelUrl, setWelcomeChannelUrl] = useState("");
   const [welcomeVideoUrl, setWelcomeVideoUrl] = useState("");
@@ -51,16 +56,24 @@ export default function AdminPage() {
     async function load() {
       setLoading(true);
       try {
-        const res = await fetch("/api/admin/settings", { cache: "no-store" });
+        const [res, usersRes, ordersRes] = await Promise.all([
+          fetch("/api/admin/settings", { cache: "no-store" }),
+          fetch("/api/admin/users", { cache: "no-store" }),
+          fetch("/api/admin/orders", { cache: "no-store" }),
+        ]);
         if (res.status === 401 || res.status === 403) {
           setForbidden(true);
           return;
         }
         const data = await res.json();
+        const usersData = await usersRes.json().catch(() => ({ users: [] }));
+        const ordersData = await ordersRes.json().catch(() => ({ orders: [] }));
         if (!res.ok) {
           setError(data.error || "Failed to load admin settings.");
           return;
         }
+        setUsersList(usersData.users || []);
+        setOrdersList(ordersData.orders || []);
         setTotalUsers(data.stats?.totalUsers ?? 0);
         setActiveNowCount(data.stats?.activeNowCount ?? 0);
         setActiveTodayCount(data.stats?.activeTodayCount ?? 0);
@@ -118,6 +131,46 @@ export default function AdminPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleUserAction(
+    userId: string,
+    action: "toggle_ban" | "toggle_pro" | "send_coins",
+    amount?: number
+  ) {
+    setError(null);
+    setSuccess(null);
+    const res = await fetch("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, action, amount }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error || "User action failed.");
+      return;
+    }
+    setSuccess(data.message);
+    setUsersList((prev) => prev.map((u) => (u.id === userId ? data.user : u)));
+  }
+
+  async function handleOrderDecision(orderId: string, decision: "approve" | "reject") {
+    setError(null);
+    setSuccess(null);
+    const res = await fetch("/api/admin/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, decision }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error || "Order action failed.");
+      return;
+    }
+    setSuccess(data.message);
+    setOrdersList((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status: data.order.status } : o))
+    );
   }
 
   return (
@@ -413,6 +466,119 @@ export default function AdminPage() {
                 <span>{saving ? "Saving Settings..." : "Save Settings"}</span>
               </button>
             </form>
+
+            {/* Store Orders Approvals */}
+            <div className="rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-5 space-y-3 shadow-2xl">
+              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <ShoppingBag className="h-4 w-4 text-amber-400" />
+                <span>Store Orders ({ordersList.length})</span>
+              </h2>
+              {ordersList.length === 0 ? (
+                <p className="text-xs text-slate-400">No store orders yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {ordersList.map((o) => (
+                    <div
+                      key={o.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-950/70 p-3.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-semibold text-white">
+                          {o.package_name} ({o.coins_amount} coins)
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {o.user_email} • {o.payment_method} • TID:{" "}
+                          <strong className="text-slate-200">{o.trx_id}</strong> • Rs.{" "}
+                          {o.amount_pkr}
+                        </p>
+                      </div>
+                      {o.status === "pending" ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOrderDecision(o.id, "approve")}
+                            className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-500"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOrderDecision(o.id, "reject")}
+                            className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 font-semibold text-rose-300 hover:bg-rose-500/25"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="rounded-lg bg-white/5 px-2.5 py-1 uppercase font-bold text-slate-300">
+                          {o.status}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* User Management & Ban System */}
+            <div className="rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-5 space-y-3 shadow-2xl">
+              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <Users className="h-4 w-4 text-emerald-400" />
+                <span>Registered Users Control ({usersList.length})</span>
+              </h2>
+              <div className="space-y-2">
+                {usersList.map((u) => (
+                  <div
+                    key={u.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-950/70 p-3.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-white truncate">{u.full_name}</p>
+                        {u.membership_tier === "pro" && (
+                          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                            PRO
+                          </span>
+                        )}
+                        {u.is_banned && (
+                          <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                            BANNED
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-400 truncate">
+                        {u.email} • {u.coins} coins
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleUserAction(u.id, "send_coins", 100)}
+                        className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                      >
+                        +100 Coins
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleUserAction(u.id, "toggle_pro")}
+                        className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 font-semibold text-amber-300 hover:bg-amber-500/25"
+                      >
+                        <Crown className="h-3 w-3" />
+                        {u.membership_tier === "pro" ? "Set Free" : "Make Pro"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleUserAction(u.id, "toggle_ban")}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/15 px-2.5 py-1 font-semibold text-rose-300 hover:bg-rose-500/25"
+                      >
+                        <Ban className="h-3 w-3" />
+                        {u.is_banned ? "Unban" : "Ban"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
 
             {/* Active Campaigns List */}
             <div className="rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-5 space-y-3 shadow-2xl">

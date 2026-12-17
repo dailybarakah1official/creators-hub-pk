@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await admin
       .from("profiles")
-      .select("id, coins, welcome_task_completed")
+      .select("id, coins, welcome_task_completed, is_banned")
       .eq("id", user.id)
       .single();
 
@@ -186,6 +186,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Profile not found. Please complete onboarding." },
         { status: 404 }
+      );
+    }
+
+    if (profile.is_banned) {
+      return NextResponse.json(
+        { error: "Your account is suspended." },
+        { status: 403 }
       );
     }
 

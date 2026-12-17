@@ -101,6 +101,7 @@ export default function ClientPage() {
   }, [running]);
 
   const eligibleVideos = campaigns.filter((c) => !ipBlockedIds.includes(c.id));
+  const maxConcurrent = profile?.membership_tier === "pro" ? 6 : 3;
 
   function handleToggleClient() {
     setStatusNotice(null);
@@ -118,7 +119,7 @@ export default function ClientPage() {
       return;
     }
     setRunning(true);
-    setSlots(eligibleVideos.slice(0, 3));
+    setSlots(eligibleVideos.slice(0, maxConcurrent));
   }
 
   function handleSlotClaimed(claimedId: string, newCoins: number, message: string) {
@@ -142,7 +143,7 @@ export default function ClientPage() {
         const nextVideo = campaigns.find(
           (v) => v.id !== claimedId && !nextBlocked.includes(v.id) && !activeIds.has(v.id)
         );
-        if (nextVideo && current.length < 3) {
+        if (nextVideo && current.length < maxConcurrent) {
           return [...current, nextVideo];
         }
         if (current.length === 0 && !nextVideo) {

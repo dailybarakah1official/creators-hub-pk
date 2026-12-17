@@ -144,9 +144,13 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await admin
       .from("profiles")
-      .select("coins")
+      .select("coins, is_banned")
       .eq("id", user.id)
       .single();
+
+    if (profile?.is_banned) {
+      return NextResponse.json({ error: "Your account is suspended." }, { status: 403 });
+    }
 
     const newCoins = (profile?.coins || 0) + awardedCoins;
     await admin.from("profiles").update({ coins: newCoins }).eq("id", user.id);

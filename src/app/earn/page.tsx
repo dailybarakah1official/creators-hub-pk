@@ -101,13 +101,15 @@ export default function EarnCoinsPage() {
     };
   }, [autoWatch]);
 
+  const maxConcurrent = profile?.membership_tier === "pro" ? 6 : 3;
+
   function handleStartAutoWatch() {
     if (!profile || eligibleVideos.length === 0) return;
     setBanner(null);
     setTab("watch");
     setActiveVideo(null);
     setAutoWatch(true);
-    setAutoSlots(eligibleVideos.slice(0, 3));
+    setAutoSlots(eligibleVideos.slice(0, maxConcurrent));
   }
 
   function handleStopAutoWatch() {
@@ -132,7 +134,7 @@ export default function EarnCoinsPage() {
         const nextVideo = videoCampaigns.find(
           (v) => v.id !== claimedId && !nextBlocked.includes(v.id) && !runningIds.has(v.id)
         );
-        if (nextVideo && currentSlots.length < 3) {
+        if (nextVideo && currentSlots.length < maxConcurrent) {
           return [...currentSlots, nextVideo];
         }
         if (currentSlots.length === 0 && !nextVideo) {

@@ -30,8 +30,12 @@ export default function HomePage() {
   const [watchCount, setWatchCount] = useState(0);
   const [subscribeCount, setSubscribeCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [bonusMessage, setBonusMessage] = useState<string | null>(null);
+  const [claimingBonus, setClaimingBonus] = useState(false);
+  const [todayStr, setTodayStr] = useState("");
 
   useEffect(() => {
+    setTodayStr(new Date().toISOString().slice(0, 10));
     async function load() {
       try {
         const res = await fetch("/api/auth/profile", { cache: "no-store" });
@@ -54,6 +58,28 @@ export default function HomePage() {
     referralsCount >= 5 ? "GOLD" : referralsCount >= 1 ? "SILVER" : "BRONZE";
   const nextRankTarget = referralsCount >= 5 ? 10 : referralsCount >= 1 ? 5 : 1;
   const rankPct = Math.min(100, Math.round((referralsCount / nextRankTarget) * 100));
+  const checkedInToday = Boolean(todayStr && profile?.last_daily_checkin === todayStr);
+
+  async function handleClaimDaily(action: "checkin" | "today_quest") {
+    setBonusMessage(null);
+    setClaimingBonus(true);
+    try {
+      const res = await fetch("/api/daily-bonus", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBonusMessage(data.error || "Could not claim bonus.");
+        return;
+      }
+      if (data.profile) setProfile(data.profile);
+      setBonusMessage(data.message);
+    } finally {
+      setClaimingBonus(false);
+    }
+  }
 
   return (
     <AppShell profile={profile} onProfileUpdate={setProfile}>
@@ -86,6 +112,11 @@ export default function HomePage() {
               </div>
 
               <div className="flex items-center gap-2">
+                {profile.membership_tier === "pro" && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-1 text-xs font-bold text-amber-300">
+                    PRO VIP (6x)
+                  </span>
+                )}
                 {profile.welcome_task_completed ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-semibold text-emerald-300">
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -98,6 +129,45 @@ export default function HomePage() {
                   </span>
                 )}
               </div>
+            </div>
+
+            {/* Daily Check-in & Today's Bonus Strip */}
+            <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300">
+                  <Gift className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-white">
+                    Daily Check-in Streak: Day {profile.daily_streak || 0}
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    Check in daily for up to +50 coins, or watch 10 videos today for +50
+                    bonus!
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={checkedInToday || claimingBonus}
+                  onClick={() => handleClaimDaily("checkin")}
+                  className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-45 transition"
+                >
+                  {checkedInToday ? "Checked In Today ✓" : "Claim Daily Check-in"}
+                </button>
+                <button
+                  type="button"
+                  disabled={claimingBonus}
+                  onClick={() => handleClaimDaily("today_quest")}
+                  className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 disabled:opacity-45 transition"
+                >
+                  Today&apos;s Quest (+50)
+                </button>
+              </div>
+              {bonusMessage && (
+                <p className="w-full text-xs text-emerald-300 pt-1">{bonusMessage}</p>
+              )}
             </div>
 
             {/* 4-Column Activity Progress Strip */}

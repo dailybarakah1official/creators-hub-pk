@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Zap,
   Monitor,
+  ShoppingBag,
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { isAdminEmail } from "@/lib/adminAuth";
@@ -140,6 +141,7 @@ export function AppShell({ children, profile: externalProfile, onProfileUpdate }
     { href: "/earn", label: "Earn Coins", shortLabel: "Earn", icon: PlaySquare },
     { href: "/client", label: "Desktop / Mobile Client", shortLabel: "Client", icon: Monitor },
     { href: "/add", label: "Add Video / Channel", shortLabel: "Add Link", icon: PlusCircle },
+    { href: "/store", label: "Coin Store & Pro", shortLabel: "Store", icon: ShoppingBag },
     { href: "/referrals", label: "Referrals", shortLabel: "Referrals", icon: Users },
   ];
 
