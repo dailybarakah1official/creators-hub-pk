@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { isAdminEmail } from "@/lib/adminAuth";
 import {
   extractYouTubeChannelIdentifier,
   extractYouTubeVideoId,
@@ -168,7 +169,7 @@ export default function AddCampaignPage() {
           </div>
         )}
 
-        {profile && !profile.welcome_task_completed ? (
+        {profile && !profile.welcome_task_completed && !isAdminEmail(profile.email) ? (
           <div className="rounded-2xl border-2 border-amber-500/40 bg-slate-900/90 p-6 text-center space-y-3 shadow-xl">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400">
               <Lock className="h-6 w-6" />

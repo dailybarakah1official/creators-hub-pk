@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
 import { getClientIp } from "@/lib/ip";
+import { isAdminEmail } from "@/lib/adminAuth";
 
 export async function POST(req: NextRequest) {
   if (!isSupabaseServerConfigured() || !isAdminConfigured()) {
@@ -55,6 +56,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const isAdmin = isAdminEmail(user.email);
+
     if (campaign.user_id === user.id) {
       return NextResponse.json(
         { error: "You cannot earn coins from your own video." },
@@ -69,41 +72,43 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Anti-cheat: 3-day IP-limit check
+    // Anti-cheat: 3-day IP-limit check (bypassed for Admin testing/running)
     const ip = await getClientIp();
     const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
 
-    const { data: existingIpWatch } = await admin
-      .from("watch_logs")
-      .select("id, watched_at")
-      .eq("campaign_id", campaignId)
-      .eq("ip_address", ip)
-      .gte("watched_at", threeDaysAgo)
-      .limit(1);
+    if (!isAdmin) {
+      const { data: existingIpWatch } = await admin
+        .from("watch_logs")
+        .select("id, watched_at")
+        .eq("campaign_id", campaignId)
+        .eq("ip_address", ip)
+        .gte("watched_at", threeDaysAgo)
+        .limit(1);
 
-    if (existingIpWatch && existingIpWatch.length > 0) {
-      return NextResponse.json(
-        {
-          error:
-            "Anti-cheat limit: This IP address has already watched this video within the last 3 days.",
-        },
-        { status: 429 }
-      );
-    }
+      if (existingIpWatch && existingIpWatch.length > 0) {
+        return NextResponse.json(
+          {
+            error:
+              "Anti-cheat limit: This IP address has already watched this video within the last 3 days.",
+          },
+          { status: 429 }
+        );
+      }
 
-    const { data: existingUserWatch } = await admin
-      .from("watch_logs")
-      .select("id")
-      .eq("campaign_id", campaignId)
-      .eq("watcher_id", user.id)
-      .gte("watched_at", threeDaysAgo)
-      .limit(1);
+      const { data: existingUserWatch } = await admin
+        .from("watch_logs")
+        .select("id")
+        .eq("campaign_id", campaignId)
+        .eq("watcher_id", user.id)
+        .gte("watched_at", threeDaysAgo)
+        .limit(1);
 
-    if (existingUserWatch && existingUserWatch.length > 0) {
-      return NextResponse.json(
-        { error: "You have already earned coins for this video within the last 3 days." },
-        { status: 429 }
-      );
+      if (existingUserWatch && existingUserWatch.length > 0) {
+        return NextResponse.json(
+          { error: "You have already earned coins for this video within the last 3 days." },
+          { status: 429 }
+        );
+      }
     }
 
     const { data: settings } = await admin

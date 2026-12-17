@@ -14,6 +14,7 @@ import {
   Square,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { isAdminEmail } from "@/lib/adminAuth";
 import { YouTubeWatchPlayer } from "@/components/YouTubeWatchPlayer";
 import { getYouTubeThumbnail } from "@/lib/youtube";
 import type { Campaign, Profile } from "@/lib/types";
@@ -101,7 +102,8 @@ export default function EarnCoinsPage() {
     };
   }, [autoWatch]);
 
-  const maxConcurrent = profile?.membership_tier === "pro" ? 6 : 3;
+  const maxConcurrent =
+    profile?.membership_tier === "pro" || isAdminEmail(profile?.email) ? 6 : 3;
 
   function handleStartAutoWatch() {
     if (!profile || eligibleVideos.length === 0) return;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
 import { getClientIp } from "@/lib/ip";
+import { isAdminEmail } from "@/lib/adminAuth";
 import {
   extractYouTubeChannelIdentifier,
   extractYouTubeVideoId,
@@ -70,12 +71,14 @@ export async function GET(req: NextRequest) {
         : Promise.resolve({ data: [] as { campaign_id: string }[] }),
     ]);
 
-    const ipBlockedIds = Array.from(
-      new Set((recentIpWatches || []).map((w) => w.campaign_id))
-    );
-    const subscribedIds = Array.from(
-      new Set((userSubscribes || []).map((s) => s.campaign_id))
-    );
+    const isAdmin = isAdminEmail(user?.email);
+
+    const ipBlockedIds = isAdmin
+      ? []
+      : Array.from(new Set((recentIpWatches || []).map((w) => w.campaign_id)));
+    const subscribedIds = isAdmin
+      ? []
+      : Array.from(new Set((userSubscribes || []).map((s) => s.campaign_id)));
 
     const campaigns = (rawCampaigns || [])
       .filter((c) => c.completed_actions < c.target_actions)
@@ -196,7 +199,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!profile.welcome_task_completed) {
+    if (!profile.welcome_task_completed && !isAdminEmail(user.email)) {
       return NextResponse.json(
         {
           error:

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import { createAdminClient, isAdminConfigured } from "@/lib/supabase/admin";
 import { getClientIp } from "@/lib/ip";
+import { isAdminEmail } from "@/lib/adminAuth";
 
 export async function POST(req: NextRequest) {
   if (!isSupabaseServerConfigured() || !isAdminConfigured()) {
@@ -31,7 +32,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!openedAt || Date.now() - openedAt < 5000) {
+    const isAdmin = isAdminEmail(user.email);
+
+    if (!isAdmin && (!openedAt || Date.now() - openedAt < 5000)) {
       return NextResponse.json(
         {
           error:
@@ -83,7 +86,7 @@ export async function POST(req: NextRequest) {
         .maybeSingle(),
     ]);
 
-    if (existingSub) {
+    if (existingSub && !isAdmin) {
       return NextResponse.json(
         { error: "This Email ID has already subscribed & claimed coins for this channel." },
         { status: 409 }
@@ -91,7 +94,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Also block if any profile sharing this email already claimed this channel
-    if (user.email) {
+    if (user.email && !isAdmin) {
       const { data: sameEmailProfiles } = await admin
         .from("profiles")
         .select("id")
@@ -123,7 +126,7 @@ export async function POST(req: NextRequest) {
       .gte("created_at", threeDaysAgo)
       .limit(1);
 
-    if (existingIpSub && existingIpSub.length > 0) {
+    if (existingIpSub && existingIpSub.length > 0 && !isAdmin) {
       return NextResponse.json(
         {
           error:
